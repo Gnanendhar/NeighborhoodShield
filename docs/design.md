@@ -69,7 +69,8 @@ Row operators: `eq ne in not_in gt lt gte lte older_than_days newer_than_days is
 
 * Module score = `100 − 100 × Σ weight(fired) / Σ weight(all rules evaluable for that business)`, weights critical 10, high 6, medium 3, low 1. Only rules whose evidence was available count in the denominator, so a Quick Check is not penalized for missing uploads.
 * Posture tier (`engine/score.py`), worst first: **Exposed** if 2+ critical findings or any area below 40; **Fragile** if 1 critical finding or any area below 60; **Developing** if any area below 80; otherwise **Resilient**. No tier until every area has at least one answered check. Checked against the four sample businesses (ADR 0005).
-* Planner formula per brief Appendix D; each scenario in `rules/scenarios.yaml` is calibrated from published small-business data or estimated from cited inputs (`docs/calibration_notes.md`).
+* Planner (`engine/planner.py`), formula per brief Appendix D: days x daily sales x dependency (1.0 if the scenario hits a system the owner cannot run without, else 0.5) + recovery cost, with 1 to 2 extra days when there is no incident plan. Scenarios are separate "what ifs" and are never added together. Each scenario in `rules/scenarios.yaml` is calibrated from published small-business data or estimated from cited inputs (`docs/calibration_notes.md`).
+* Fix ranking: each fired rule takes a severity-weighted share of its scenario's exposure; fixes are ranked by disruption avoided per dollar (every fix counted as at least $25). The 30-day plan: contractor work; this week = free fixes of an hour or less for fix-now then fix-soon findings, up to 4 hours; this month = the rest.
 
 ## 7. Out of scope (v1)
 

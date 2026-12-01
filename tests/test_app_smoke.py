@@ -7,7 +7,7 @@ import pytest
 AppTest = pytest.importorskip("streamlit.testing.v1").AppTest
 
 APP = str(Path(__file__).resolve().parent.parent / "app" / "streamlit_app.py")
-PAGES = ["Start", "Questionnaire", "Results", "Rule catalog", "Sample businesses", "Real-world data"]
+PAGES = ["Start", "Questionnaire", "Results", "Planner", "Rule catalog", "Sample businesses", "Real-world data"]
 
 
 def _app():
@@ -72,3 +72,36 @@ def test_results_are_grouped_by_area_and_include_email_and_update_findings():
     titles = " | ".join(e.label for e in at.expander)
     assert "Anyone can send email pretending to be your business" in titles
     assert "Device operating system past end of life" in titles or "Computer running an operating system" in titles
+
+
+def _load_sample(at, name):
+    at.sidebar.radio[0].set_value("Questionnaire").run()
+    at.selectbox(key="sample_choice").set_value(name).run()
+    next(b for b in at.button if b.label.startswith("Fill in")).click().run()
+
+
+def test_results_show_legal_flags_insurance_and_comparisons():
+    at = _app()
+    _load_sample(at, "Taqueria Luna Azul (sample)")
+    at.sidebar.radio[0].set_value("Results").run()
+    assert not at.exception, at.exception
+    headers = [h.value for h in at.subheader]
+    for h in ("Things to know", "Cyber-insurance readiness", "How you compare"):
+        assert h in headers, headers
+    assert len(at.dataframe) >= 1
+
+
+def test_planner_shows_ranges_and_a_30_day_plan():
+    at = _app()
+    _load_sample(at, "Taqueria Luna Azul (sample)")
+    at.sidebar.radio[0].set_value("Planner").run()
+    assert not at.exception, at.exception
+    page = " ".join(str(m.value) for m in at.markdown)
+    assert "Biggest risk" in page and "Ransomware on the main computer" in page
+    assert "Do this week" in page and "$" in page
+    at.number_input[0].set_value(0).run()  # owner prefers not to use a sales figure
+    assert not at.exception, at.exception
+    assert any("Add your typical daily sales" in i.value for i in at.info)
+    labels = " ".join(e.label for e in at.expander)
+    assert "days of disruption" in labels and "$" not in labels
+

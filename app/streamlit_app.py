@@ -28,8 +28,9 @@ import yaml
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from engine.evaluate import Assessment, evaluate  # noqa: E402
+from engine.evaluate import Assessment, evaluate, evaluate_legal_flags  # noqa: E402
 from engine.ingest import ingest  # noqa: E402
+from engine.insights import how_you_compare, insurance_readiness  # noqa: E402
 from engine.loader import (  # noqa: E402
     load_benchmark_links,
     load_insurance_controls,
@@ -40,10 +41,12 @@ from engine.loader import (  # noqa: E402
 )
 from engine.lookups import LookupProblem, check_email_domain  # noqa: E402
 from engine.paths import REFERENCE_DIR, SAMPLE_DIR  # noqa: E402
+from engine.planner import Assumptions, build_plan  # noqa: E402
 from engine.samples import load_profile, load_sample, sample_businesses  # noqa: E402
 from engine.score import DEVELOPING_BELOW, EXPOSED_BELOW, FRAGILE_BELOW, score  # noqa: E402
 
 S = load_strings()
+RULE_TITLES = {r.id: r.title for r in load_rules()}
 st.set_page_config(page_title=S["app"]["name"], page_icon="🛡️", layout="centered")
 
 SEV_ORDER = ["critical", "high", "medium", "low"]
@@ -339,6 +342,130 @@ def page_results() -> None:
         with st.expander(f"{len(skipped)} checks need more information"):
             st.caption("These need an answer you skipped or one of the optional files. They are not counted against you.")
             st.markdown("\n".join(f"- {r.rule.title}" for r in skipped))
+    render_extras(a, results)
+    st.info("Next: open **Planner** in the sidebar to see what a bad day could cost and what to fix first.")
+    footer()
+
+
+READINESS_LABEL = {"ready": "✅ Ready", "gap": "⚠️ Gap", "unknown": "❔ Not checked"}
+
+
+def render_extras(a: Assessment, results) -> None:
+    """Things to know (legal flags), cyber-insurance readiness, and How you compare."""
+    flags = evaluate_legal_flags(a)
+    if flags:
+        st.subheader("Things to know")
+        st.caption(S["extensions"]["not_legal_advice"])
+        for f in flags:
+            with st.expander(f"{f.title} ({f.jurisdiction})"):
+                st.write(f.notice_plain)
+                st.markdown("\n".join(f"- {x}" for x in f.what_to_do))
+                st.caption(f.citation.replace("$", "\\$"))
+    st.subheader("Cyber-insurance readiness")
+    ins = load_insurance_controls()
+    st.caption(S["extensions"]["insurance_intro"] + " " + ins.caveat)
+    statuses = insurance_readiness(results)
+    ready = sum(s.status == "ready" for s in statuses)
+    st.markdown(f"**{ready} of {len(statuses)}** common insurer questions you could answer *yes* today.")
+    st.dataframe(pd.DataFrame([{
+        "Insurers ask": s.control.typical_application_question,
+        "You today": READINESS_LABEL[s.status],
+        "Why": ", ".join(RULE_TITLES[i] for i in s.gap_rules),
+    } for s in statuses]), hide_index=True, use_container_width=True)
+    comparisons = how_you_compare(a.answers)
+    if comparisons:
+        st.subheader("How you compare")
+        st.caption(S["extensions"]["benchmark_intro"])
+        qtext = {q["id"]: q["text"] for q in S["questions"]}
+        for c in comparisons:
+            with st.expander(qtext.get(c.question, c.question)):
+                st.markdown("\n".join(f"- {s}" for s in c.sentences).replace("$", "\\$"))
+                for note in c.caveats:
+                    st.caption(note)
+
+
+def money(x: float) -> str:
+    return f"\\${x:,.0f}"
+
+
+def days_txt(lo: float, hi: float) -> str:
+    return f"{lo:g} to {hi:g}"
+
+
+def render_plan_items(items, show_dollars: bool) -> None:
+    P = S["planner"]
+    for it in items:
+        sev = it.severity.value
+        gain = (f"{P['avoided']} {money(it.avoided_dollars)}" if show_dollars and it.avoided_dollars is not None
+                else f"{P['avoided']} {it.avoided_days:.1f} days")
+        st.markdown(f"{SEV_ICON[sev]} **{it.action}**  \n"
+                    f"_{S['results']['cost_tiers'][it.cost_tier.value]} · about {it.effort} · "
+                    f"{it.who.value.replace('_', ' ')} · {gain}_  \n"
+                    f"<span style='font-size:0.85rem;opacity:0.75'>{P['why']}: {'; '.join(it.rule_titles)}</span>",
+                    unsafe_allow_html=True)
+
+
+def page_planner() -> None:
+    P = S["planner"]
+    st.title("Planner")
+    a = current_assessment()
+    if not a.answers and not a.tables:
+        st.info("Answer some questions first (or try a sample business on the Questionnaire page).")
+        footer()
+        return
+    st.caption(P["intro"])
+    base = Assumptions.from_answers(a.answers)
+    opts = next(q for q in S["questions"] if q["id"] == "bp_critical_systems")["options"]
+    c1, c2 = st.columns([1, 2])
+    sales = c1.number_input(P["sales_label"], min_value=0, max_value=1_000_000, step=100,
+                            value=int(base.daily_sales or 0), help=P["sales_help"])
+    systems = c2.multiselect(P["systems_label"], list(opts), default=sorted(base.critical_systems),
+                             format_func=opts.get)
+    plan = build_plan(evaluate(a), Assumptions(daily_sales=sales or None, critical_systems=set(systems)))
+    show_dollars = plan.assumptions.daily_sales is not None
+    if not plan.exposures:
+        st.success(P["empty"])
+        footer()
+        return
+    if not show_dollars:
+        st.info(P["no_sales"])
+
+    top = plan.largest
+    big = (f"{money(top.dollars_low)} to {money(top.dollars_high)}" if show_dollars
+           else f"{days_txt(top.days_low, top.days_high)} {P['days_closed']}")
+    st.markdown(f"<div style='border-left:6px solid #B42318;padding:0.6rem 1rem;background:#B4231814;"
+                f"border-radius:4px'><div style='font-size:0.85rem;opacity:0.8'>{P['biggest']}</div>"
+                f"<div style='font-size:1.3rem;font-weight:700'>{top.scenario.name}</div>"
+                f"<div>{big.replace(chr(92), '')}</div></div>", unsafe_allow_html=True)
+
+    st.subheader(P["if_happened"])
+    flags = S["results"]["text_flags"]
+    sensitive = set(a.answers.get("bp_sensitive_data") or []) - {"none"}
+    for e in plan.exposures:
+        line = f"{days_txt(e.days_low, e.days_high)} {P['days_closed']}"
+        if show_dollars:
+            line += f" · {money(e.dollars_low)} to {money(e.dollars_high)} ({P['lost_sales']})"
+        with st.expander(f"{e.scenario.name}: {line.replace(chr(92), '')}"):
+            st.write(e.scenario.description_plain)
+            st.markdown(f"{line}  \n{P['recovery_cost']}: {money(e.scenario.recovery_cost_usd)}")
+            st.caption(f"{P['why']}: " + "; ".join(r.rule.title for r in e.rules))
+            for key in e.text_flags:
+                if key == "notification_if_sensitive_data" and not sensitive:
+                    continue
+                st.caption("⚠️ " + flags[key].replace("$", "\\$"))
+            st.caption(f"Estimate: {e.scenario.calibration_status}, reviewed {e.scenario.reviewed_on.isoformat()}.")
+    with st.expander(P["how_estimated"]):
+        st.write(P["method"])
+        st.caption("Sources and working: docs/calibration_notes.md")
+
+    st.subheader("Your 30-day plan")
+    for key, items in (("this_week", plan.this_week), ("this_month", plan.this_month),
+                       ("with_contractor", plan.with_contractor)):
+        if not items:
+            continue
+        st.markdown(f"### {S['results']['plan_lists'][key]} ({len(items)})")
+        st.caption(P["list_help"][key])
+        render_plan_items(items, show_dollars)
     footer()
 
 
@@ -412,7 +539,7 @@ def page_extensions() -> None:
     footer()
 
 
-PAGES = {"Start": page_start, "Questionnaire": page_questionnaire, "Results": page_results,
+PAGES = {"Start": page_start, "Questionnaire": page_questionnaire, "Results": page_results, "Planner": page_planner,
          "Rule catalog": page_catalog, "Sample businesses": page_samples,
          "Real-world data": page_extensions}
 choice = st.sidebar.radio("Go to", list(PAGES))

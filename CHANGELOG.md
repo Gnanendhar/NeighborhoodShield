@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.0 (2026-11-30)
+
+* Business Survival Security Planner (`engine/planner.py`, new Planner page): days-closed and dollar ranges per risk from the sourced scenarios and the owner's own daily sales, with both assumptions editable; days only when no sales figure is given. Risks are shown one at a time, never added together.
+* 30-day plan: fixes ranked by disruption avoided per dollar, identical fixes merged, split into Do this week (fix-now first), Do this month, and Do with a contractor.
+* Results page: Illinois "Things to know" notices, cyber-insurance readiness (Ready, Gap, Not checked for 12 common insurer questions), and "How you compare" with published, dated survey figures (`engine/insights.py`).
+
 ## 0.4.0 (2026-11-24)
 
 * Modules 4 (devices, 11 rules) and 5 (backups and recovery, 10 rules) implemented, each rule with a firing and a clear test. All 62 rules are now live.

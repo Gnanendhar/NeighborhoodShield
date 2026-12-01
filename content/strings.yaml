@@ -494,8 +494,7 @@ extensions:
   bad_day_card: "Download my one-page 'bad day' card"
   workshop_qr: "Scan to start the Quick Check on your phone"
 
-# Labels used in results, the Planner, and the PDF. Filled in from Week 4 on;
-# declared now so code never hard-codes owner-facing text.
+# Labels used in results, the Planner, and the PDF, so code never hard-codes owner-facing text.
 results:
   posture_tiers:
     exposed: "Exposed"
@@ -526,8 +525,33 @@ results:
   score_help: "Each area scores 0 to 100: higher is better. Checks you skipped are not counted against you."
   not_checked: "Not checked yet"
   no_tier: "Answer at least one question in every area to see your overall rating."
+  text_flags:
+    notification_if_sensitive_data: "If customer, child, or health records were exposed, Illinois law may require you to tell the people affected. See Things to know."
+    direct_fraud_loss_possible: "Money sent to criminals is not included here and can be far larger: business email scams reported to the FBI in 2025 averaged about $123,000 per complaint."
+    card_data_notification: "If card data may have been taken, your card processor can require a forensic investigation, which starts around $8,000 for a small business."
   severity:
     critical: "Fix now"
     high: "Fix soon"
     medium: "Plan to fix"
     low: "Good to fix"
+
+planner:
+  intro: "What a bad day could cost, and what to fix first. These are ranges, not predictions: change the two numbers below if they do not fit your business."
+  sales_label: "Typical sales on a normal day ($)"
+  sales_help: "We use the middle of the range you chose. Leave it at 0 to see days closed only."
+  systems_label: "Systems you cannot run the business without"
+  biggest: "Biggest risk"
+  if_happened: "If this happened"
+  days_closed: "days of disruption"
+  recovery_cost: "cost to get working again"
+  lost_sales: "including lost sales"
+  no_sales: "Add your typical daily sales to see dollar ranges. Until then we show days of disruption only."
+  why: "Because of"
+  how_estimated: "How we estimate this"
+  method: "Days come from published small-business studies and are increased by 1 to 2 days when nobody knows who to call. Dollars are days x your daily sales (half if the system is not one you need every day) + the cost to get working again. Each risk is a separate 'what if', so they are never added together."
+  empty: "Nothing to plan: no problems were found in the checks we could run."
+  list_help:
+    this_week: "Free fixes of an hour or less for the most serious findings, best value first."
+    this_month: "Everything else you can do yourself, best value first."
+    with_contractor: "Ask your IT helper or a local contractor for these."
+  avoided: "avoids about"
