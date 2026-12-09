@@ -160,7 +160,7 @@ rules:
     attack: [T1190]
     scenario: ransomware_primary_system
     finding_plain: "A program on your list has a weakness that U.S. government security staff have confirmed criminals are using right now."
-    finding_technical: "Vendor/product matched the CISA KEV snapshot. Check installed version against the KEV entry's required action and patch or mitigate. Advisory only: matching is by product name, not version. Match rule: the KEV product name (4+ characters, not equal to its vendor name, not a generic term such as Windows/Office/Multiple Devices) appears in key_software_name. Found in Week 1: KEV lists a product literally named 'Microsoft', which would flag every Microsoft program."
+    finding_technical: "Vendor/product matched the CISA KEV snapshot. Check installed version against the KEV entry's required action and patch or mitigate. Advisory only: matching is by product name, not version. Match rule: the KEV product name (4+ characters, not equal to its vendor name, not a generic term such as Windows/Office/Multiple Devices) appears in key_software_name. Found in testing: KEV lists a product literally named 'Microsoft', which would flag every Microsoft program."
     fixes:
       - {action: "Update the named program to its newest version this week.", cost_tier: free, effort: "30 minutes", effort_minutes: 30, who: owner_or_contractor}
     sources: [cisa_kev]

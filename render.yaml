@@ -1,0 +1,25 @@
+# Render blueprint: one always-on web service for the Streamlit app.
+# Render reads this file when you create a "Blueprint" from the GitHub repository.
+# See docs/deploy.md for the steps, cost, and connecting your own domain.
+services:
+  - type: web
+    name: neighborhoodshield
+    runtime: python
+    plan: starter            # always on (the free plan sleeps after 15 minutes without visitors)
+    branch: main
+    autoDeploy: true         # redeploy after each push to main; CI runs the tests on the same push
+    buildCommand: pip install -r requirements.txt
+    startCommand: streamlit run app/streamlit_app.py --server.port $PORT --server.address 0.0.0.0
+    healthCheckPath: /_stcore/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.8"
+      # Production-only settings; local runs keep the developer defaults.
+      - key: STREAMLIT_SERVER_HEADLESS
+        value: "true"
+      - key: STREAMLIT_CLIENT_SHOW_ERROR_DETAILS
+        value: "none"        # owners see a plain error, never a traceback
+      - key: STREAMLIT_CLIENT_TOOLBAR_MODE
+        value: "minimal"     # hide the developer menu and "Deploy" button
+      - key: STREAMLIT_BROWSER_GATHER_USAGE_STATS
+        value: "false"

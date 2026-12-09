@@ -555,3 +555,17 @@ planner:
     this_month: "Everything else you can do yourself, best value first."
     with_contractor: "Ask your IT helper or a local contractor for these."
   avoided: "avoids about"
+
+downloads:
+  title: "Take it with you"
+  intro: "Made on the spot and handed straight to you. Nothing is kept on our server."
+  plan_pdf: "30-day plan (PDF)"
+  bad_day_card: "Bad day card (PDF)"
+  results_json: "My results file (JSON)"
+  calendar: "Check-up reminders (calendar)"
+  results_json_help: "Keep your results file. Next time, upload it on the Questionnaire page to start from your answers and see what improved. It holds your answers and scores, never the rows of files you uploaded."
+  continue_title: "Continue from your last check-up"
+  continue_help: "Upload the results file you saved last time. We read it in this session only."
+  progress_title: "Since your check-up on {date}"
+  unchecked_now: "{n} earlier findings were not checked this time (a question was skipped or a file was not uploaded), so they are not counted as fixed."
+

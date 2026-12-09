@@ -75,3 +75,23 @@ def how_you_compare(answers: dict) -> list[Comparison]:
         out.append(Comparison(question=link.question, answer=answers[link.question], sentences=sentences,
                               caveats=caveats))
     return out
+
+
+@cache
+def free_tools_by_rule() -> dict[str, list[dict]]:
+    """rule id -> free tools that help fix it (data/reference/free_tools.csv)."""
+    out: dict[str, list[dict]] = {}
+    with (REFERENCE_DIR / "free_tools.csv").open(encoding="utf-8") as fh:
+        for row in csv.DictReader(fh):
+            for rid in row["related_rules"].split(";"):
+                out.setdefault(rid.strip(), []).append(row)
+    return out
+
+
+def free_tools_for(rule_ids: Iterable[str]) -> list[dict]:
+    """Distinct free tools for a set of rules, in a stable order."""
+    seen: dict[str, dict] = {}
+    for rid in rule_ids:
+        for t in free_tools_by_rule().get(rid, []):
+            seen.setdefault(t["tool_id"], t)
+    return list(seen.values())

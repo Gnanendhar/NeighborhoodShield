@@ -56,6 +56,8 @@ python tools\refresh_reference_data.py all      # refresh endoflife.date, CISA K
 python sample_data\generate.py                  # regenerate sample businesses (deterministic)
 ```
 
+**Deploying:** see [`docs/deploy.md`](docs/deploy.md) (Render with your own domain, or Streamlit Community Cloud for a free demo link).
+
 ## Repository layout
 
 ```
@@ -63,7 +65,8 @@ app/                 Streamlit pages (UI only)
 engine/              Importable package: schemas, loader, ingest (validate + redact uploads),
                      evaluate (rules engine), normalize (OS versions, firewall ports),
                      lookups (email domain check), score (area scores, posture tier),
-                     planner (exposure ranges, 30-day plan), insights (insurance, comparisons), samples
+                     planner (exposure ranges, 30-day plan), insights (insurance, comparisons),
+                     report (PDFs), baseline (results file, progress), reminders (calendar), samples
 rules/               identity / network / patching / endpoint / recovery .yaml, scenarios.yaml, sources.yaml
 content/             strings.yaml: every owner-facing sentence (Spanish-ready)
 templates/           5 CSV templates, guides/, examples/, export_scripts/ (PowerShell)
@@ -86,7 +89,7 @@ tests/               pytest suite (runs in CI on every push)
 | [FTC Cybersecurity for Small Business](https://www.ftc.gov/business-guidance/small-businesses/cybersecurity), [FBI BEC guidance](https://www.fbi.gov/how-we-can-help-you/scams-and-safety/common-frauds-and-scams/business-email-compromise) | Second citations and fraud controls |
 | [City of Chicago Business Licenses](https://data.cityofchicago.org/) | Market sizing: 11,253 active Retail Food Establishment and 854 Children's Services Facility licenses (snapshot 2026-11-04) |
 | [Chicago Special Service Areas](https://www.chicago.gov/city/en/depts/dcd/supp_info/special_service_areasandproviderlist.html) | 55 active SSAs and their service providers: workshop partner prospects |
-| Illinois statutes ([BIPA 740 ILCS 14](https://www.ilga.gov/legislation/ilcs/ilcs3.asp?ActID=3004&ChapterID=57), [PIPA 815 ILCS 530/10](https://ilga.gov/legislation/ilcs/documents/081505300K10.htm)) | Text-only legal flags |
+| Illinois statutes ([BIPA 740 ILCS 14](https://www.ilga.gov/Legislation/ILCS/Articles?ActID=3004&ChapterID=57), [PIPA 815 ILCS 530/10](https://www.ilga.gov/Documents/legislation/ilcs/documents/081505300K10.htm)) | Text-only legal flags |
 | Published small-business surveys (Cyber Readiness Institute, Nationwide, Guardz, EasyDMARC, Verizon DBIR) | "How you compare" benchmarks and Planner calibration |
 
 See [`docs/data_sources.md`](docs/data_sources.md) for provenance and refresh policy.

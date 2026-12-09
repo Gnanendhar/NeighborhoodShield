@@ -110,12 +110,12 @@ sources:
   il_bipa:
     title: "Biometric Information Privacy Act, 740 ILCS 14"
     publisher: "Illinois General Assembly"
-    url: "https://www.ilga.gov/legislation/ilcs/ilcs3.asp?ActID=3004&ChapterID=57"
+    url: "https://www.ilga.gov/Legislation/ILCS/Articles?ActID=3004&ChapterID=57"
     accessed: "2026-11-04"
   il_pipa:
     title: "Personal Information Protection Act, 815 ILCS 530/10 (notice of breach)"
     publisher: "Illinois General Assembly"
-    url: "https://ilga.gov/legislation/ilcs/documents/081505300K10.htm"
+    url: "https://www.ilga.gov/Documents/legislation/ilcs/documents/081505300K10.htm"
     accessed: "2026-11-04"
   nationwide_2024:
     title: "Nationwide small business owner survey (AI scams, cyber coverage, claims)"

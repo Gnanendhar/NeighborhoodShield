@@ -44,3 +44,21 @@ def test_chicago_snapshot_contains_target_segments():
     by = dict(zip(df.license_description, df.n.astype(int), strict=True))
     assert by["Retail Food Establishment"] > 1000
     assert by["Children's Services Facility License"] > 100
+
+
+def test_deployment_files_are_consistent():
+    """render.yaml starts the real app, and runtime dependencies are pinned exactly."""
+    from pathlib import Path
+
+    import yaml
+
+    root = Path(__file__).resolve().parent.parent
+    svc = yaml.safe_load((root / "render.yaml").read_text(encoding="utf-8"))["services"][0]
+    app_path = svc["startCommand"].split()[2]
+    assert (root / app_path).is_file()
+    assert svc["healthCheckPath"] == "/_stcore/health"
+    env = {e["key"]: e["value"] for e in svc["envVars"]}
+    assert env["STREAMLIT_CLIENT_SHOW_ERROR_DETAILS"] == "none"
+    reqs = [ln.split("#")[0].strip() for ln in (root / "requirements.txt").read_text(encoding="utf-8").splitlines()]
+    reqs = [r for r in reqs if r]
+    assert reqs and all("==" in r for r in reqs), reqs

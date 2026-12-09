@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.0 (2026-12-08)
+
+* Downloads on the Planner page, all built in memory: the 30-day plan as a PDF with checkboxes and a technical appendix for a contractor; a one-page "bad day" card with first-hour steps and verified Illinois contacts; check-up reminders as a calendar file; and the owner's results file (JSON).
+* Progress: upload last time's results file to start from those answers and see what was fixed, what is new, and how the score changed. Findings that could not be checked this time are never counted as fixed. The file holds answers and scores, never rows from uploads.
+* A free tool for each fix, shown in the plan and the PDF; all 72 source and tool links checked, three moved links updated (Illinois statutes on ilga.gov); the link checker skips sites that block scripts and records when they were checked by hand.
+* Deployment ready: `render.yaml` (always-on web service, health check, production settings that hide error details and the developer menu), exact dependency pins, and `docs/deploy.md` (Render with a custom domain, cost, Streamlit Community Cloud as a free alternative).
+
 ## 0.5.0 (2026-11-30)
 
 * Business Survival Security Planner (`engine/planner.py`, new Planner page): days-closed and dollar ranges per risk from the sourced scenarios and the owner's own daily sales, with both assumptions editable; days only when no sales figure is given. Risks are shown one at a time, never added together.

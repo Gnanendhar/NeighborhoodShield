@@ -28,9 +28,10 @@ import yaml
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
+from engine.baseline import BaselineProblem, compare, export_results, load_baseline, usable_answers  # noqa: E402
 from engine.evaluate import Assessment, evaluate, evaluate_legal_flags  # noqa: E402
 from engine.ingest import ingest  # noqa: E402
-from engine.insights import how_you_compare, insurance_readiness  # noqa: E402
+from engine.insights import free_tools_by_rule, free_tools_for, how_you_compare, insurance_readiness  # noqa: E402
 from engine.loader import (  # noqa: E402
     load_benchmark_links,
     load_insurance_controls,
@@ -42,6 +43,8 @@ from engine.loader import (  # noqa: E402
 from engine.lookups import LookupProblem, check_email_domain  # noqa: E402
 from engine.paths import REFERENCE_DIR, SAMPLE_DIR  # noqa: E402
 from engine.planner import Assumptions, build_plan  # noqa: E402
+from engine.reminders import build_ics  # noqa: E402
+from engine.report import bad_day_card_pdf, plan_pdf  # noqa: E402
 from engine.samples import load_profile, load_sample, sample_businesses  # noqa: E402
 from engine.score import DEVELOPING_BELOW, EXPOSED_BELOW, FRAGILE_BELOW, score  # noqa: E402
 
@@ -129,6 +132,7 @@ def clear_session() -> None:
         del state[key]
     state["answers"], state["uploaded_tables"], state["sample_tables"], state["lookup_tables"] = {}, {}, {}, {}
     state.pop("sample_as_of", None)
+    state.pop("baseline", None)
 
 
 def render_uploads() -> None:
@@ -189,8 +193,60 @@ def render_email_check() -> None:
                     + "\n".join(f"- {line}" for line in describe_email_check(row)))
 
 
+def use_baseline_answers() -> None:
+    """Callback: prefill today's questions with last time's answers (only codes that still exist)."""
+    bl = state.get("baseline")
+    if bl is None:
+        return
+    for key in [k for k in state.keys() if str(k).startswith("q_")]:
+        del state[key]
+    answers = usable_answers(bl)
+    state["answers"] = dict(answers)
+    for qid, val in answers.items():
+        state[f"q_{qid}"] = val
+    state["sample_tables"], state["lookup_tables"] = {}, {}
+    state.pop("sample_as_of", None)
+    if any(q["tier"] == "extended" and q["id"] in answers for q in S["questions"]):
+        state["mode"] = "Full Assessment"
+
+
+def render_progress(results, card) -> None:
+    bl = state.get("baseline")
+    if bl is None:
+        return
+    p = compare(bl, results, card)
+    D = S["downloads"]
+    st.subheader(D["progress_title"].format(date=bl.as_of.isoformat()))
+    c1, c2, c3 = st.columns(3)
+    c1.metric("Overall", card.overall if card.overall is not None else "-",
+              delta=p.overall_change if p.overall_change is not None else None)
+    c2.metric("Fixed since then", len(p.fixed))
+    c3.metric("New findings", len(p.new))
+    if p.tier_before and p.tier_now and p.tier_before != p.tier_now:
+        st.caption(f"Rating: {S['results']['posture_tiers'][p.tier_before]} → "
+                   f"{S['results']['posture_tiers'][p.tier_now]}")
+    if p.fixed:
+        st.markdown("**Fixed:** " + "; ".join(RULE_TITLES[i] for i in p.fixed))
+    if p.new:
+        st.markdown("**New:** " + "; ".join(RULE_TITLES[i] for i in p.new))
+    if p.unchecked_now:
+        st.caption(D["unchecked_now"].format(n=len(p.unchecked_now)))
+
+
 def page_questionnaire() -> None:
     st.title("Questionnaire")
+    with st.expander(S["downloads"]["continue_title"]):
+        st.caption(S["downloads"]["continue_help"])
+        up = st.file_uploader(S["downloads"]["results_json"], type=["json"], key="baseline_up")
+        if up is not None:
+            try:
+                bl = load_baseline(up.getvalue())
+            except BaselineProblem as exc:
+                st.error(str(exc))
+            else:
+                state["baseline"] = bl
+                st.success(f"Read your check-up from {bl.as_of.isoformat()}. Results will show what changed.")
+                st.button("Start from those answers", on_click=use_baseline_answers)
     with st.expander("Try it with a sample business (created for testing)"):
         st.selectbox("Sample business", [load_profile(b)["name"] for b in sample_businesses()], key="sample_choice")
         c1, c2 = st.columns(2)
@@ -323,6 +379,7 @@ def page_results() -> None:
     skipped = [r for r in results if r.status == "not_evaluated"]
 
     render_dashboard(card)
+    render_progress(results, card)
     cols = st.columns(4)
     for col, sev in zip(cols, SEV_ORDER, strict=True):
         col.metric(f"{SEV_ICON[sev]} {S['results']['severity'][sev]}", sum(r.rule.severity.value == sev for r in fired))
@@ -398,11 +455,34 @@ def render_plan_items(items, show_dollars: bool) -> None:
         sev = it.severity.value
         gain = (f"{P['avoided']} {money(it.avoided_dollars)}" if show_dollars and it.avoided_dollars is not None
                 else f"{P['avoided']} {it.avoided_days:.1f} days")
+        tools = free_tools_for(it.rule_ids)
+        tool_txt = ("  \nFree tool: " + ", ".join(f"[{t['name']}]({t['url']})" for t in tools)) if tools else ""
         st.markdown(f"{SEV_ICON[sev]} **{it.action}**  \n"
                     f"_{S['results']['cost_tiers'][it.cost_tier.value]} · about {it.effort} · "
                     f"{it.who.value.replace('_', ' ')} · {gain}_  \n"
-                    f"<span style='font-size:0.85rem;opacity:0.75'>{P['why']}: {'; '.join(it.rule_titles)}</span>",
-                    unsafe_allow_html=True)
+                    f"<span style='font-size:0.85rem;opacity:0.75'>{P['why']}: {'; '.join(it.rule_titles)}</span>"
+                    f"{tool_txt}", unsafe_allow_html=True)
+
+
+def render_downloads(a: Assessment, results, card, plan) -> None:
+    """Everything the owner can take away. Built in memory; nothing is kept on the server."""
+    D = S["downloads"]
+    st.subheader(D["title"])
+    st.caption(D["intro"])
+    c1, c2 = st.columns(2)
+    c1.download_button(D["plan_pdf"], plan_pdf(plan, card, results, a.as_of, free_tools_by_rule()),
+                       file_name="neighborhoodshield_30_day_plan.pdf", mime="application/pdf",
+                       use_container_width=True)
+    c2.download_button(D["bad_day_card"], bad_day_card_pdf(a.answers, a.as_of),
+                       file_name="neighborhoodshield_bad_day_card.pdf", mime="application/pdf",
+                       use_container_width=True)
+    c3, c4 = st.columns(2)
+    c3.download_button(D["results_json"], export_results(a.answers, results, card, a.as_of),
+                       file_name=f"neighborhoodshield_results_{a.as_of.isoformat()}.json", mime="application/json",
+                       use_container_width=True)
+    c4.download_button(D["calendar"], build_ics(), file_name="neighborhoodshield_reminders.ics",
+                       mime="text/calendar", use_container_width=True)
+    st.caption(D["results_json_help"])
 
 
 def page_planner() -> None:
@@ -466,6 +546,8 @@ def page_planner() -> None:
         st.markdown(f"### {S['results']['plan_lists'][key]} ({len(items)})")
         st.caption(P["list_help"][key])
         render_plan_items(items, show_dollars)
+    results = evaluate(a)
+    render_downloads(a, results, score(results), plan)
     footer()
 
 

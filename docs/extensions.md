@@ -7,11 +7,11 @@ Ten additions that make NeighborhoodShield more useful to owners and easier for 
 | 1 | Email domain check (SPF / DMARC) | 3 | 4 | Mailbox-provider sender rules (Google, Yahoo, Microsoft, Apple); EasyDMARC 2026 adoption | Built: `engine/lookups.py`, app check in the Full Assessment, rules NET-013/014/015 |
 | 2 | Illinois & Chicago legal flags | 5 | 3 | 740 ILCS 14 (BIPA, amended Aug 2, 2024); 815 ILCS 530/10 (PIPA); PCI DSS v4.0.1; HIPAA scope; FTC Safeguards Rule | Built: "Things to know" on the Results page |
 | 3 | Cyber-insurance readiness view | 5 | 4 | Common underwriting controls; Nationwide 2024: 42% of small businesses carry cyber coverage | Built: `engine/insights.py`, table on the Results page |
-| 4 | Calendar reminders (.ics) | 6 | 2 | RFC 5545 standard; CIS 11.1 (quarterly restore test), 5.3, 6.2 | Spec below |
-| 5 | Printable "bad day" card | 6 | 3 | FBI Chicago, IC3, CISA, Illinois AG contacts (verified 2026-11-04) | `data/reference/incident_contacts_illinois.csv` |
+| 4 | Calendar reminders (.ics) | 6 | 2 | RFC 5545 standard; CIS 11.1 (quarterly restore test), 5.3, 6.2 | Built: `engine/reminders.py`, download on the Planner page |
+| 5 | Printable "bad day" card | 6 | 3 | FBI Chicago, IC3, CISA, Illinois AG contacts (verified 2026-11-04) | Built: `engine/report.py`, download on the Planner page |
 | 6 | Workshop mode (QR + phone layout) | 7 | 4 | 55 active Chicago Special Service Areas and their service providers | `data/reference/chicago_ssa_partners.csv` |
 | 7 | Automatic monthly data refresh | 6 | 2 | endoflife.date, CISA KEV, Chicago licenses | `.github/workflows/refresh-reference-data.yml`, `tools/check_links.py` |
-| 8 | A free tool for every fix | 6 | 3 | 13 free tools mapped to rules | `data/reference/free_tools.csv` |
+| 8 | A free tool for every fix | 6 | 3 | 13 free tools mapped to rules | Built: free tool links in the plan and the PDF; links verified 2026-12-08 |
 | 9 | Leaked-password check (safe design) | 3 | 4 | Have I Been Pwned / Pwned Passwords k-anonymity model | Rule IAM-016, question `iam_breach_check` |
 | 10 | "How you compare" (peer benchmarks) | 5 | 3 | 14 published, dated survey metrics (CRI, Nationwide, Guardz, EasyDMARC, Verizon DBIR) | Built: `engine/insights.py`, "How you compare" on the Results page |
 | | **Total** | | **32** | | |
@@ -87,7 +87,7 @@ It directly closes BKP-005 and BKP-006, and it is the workshop take-home.
 
 ## 8. A free tool for every fix
 
-`data/reference/free_tools.csv` maps 13 free tools to the rules they help fix: Microsoft Defender, BitLocker, FileVault, Microsoft/Google Authenticator, Bitwarden free, Google Password Checkup, Have I Been Pwned, Quad9, CISA Cyber Hygiene, CISA Secure Our World, Windows File History/OneDrive, and free DMARC checkers. Each fix in the plan shows "Free tool: …" with a link. These links could not be reached from the build environment, so each is marked for manual verification and `tools/check_links.py` verifies them from your machine.
+`data/reference/free_tools.csv` maps 13 free tools to the rules they help fix: Microsoft Defender, BitLocker, FileVault, Microsoft/Google Authenticator, Bitwarden free, Google Password Checkup, Have I Been Pwned, Quad9, CISA Cyber Hygiene, CISA Secure Our World, Windows File History/OneDrive, and free DMARC checkers. Each fix in the plan shows "Free tool: …" with a link. All links were checked on 2026-12-08; `tools/check_links.py` re-checks them every month.
 
 ## 9. Leaked-password check (safe by design)
 

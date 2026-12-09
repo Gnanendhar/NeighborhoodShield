@@ -17,7 +17,7 @@ flags:
       - "Talk to a lawyer about consent you did not collect in the past."
     citation: "Biometric Information Privacy Act, 740 ILCS 14 (sections 15(a) written retention policy, 15(b) written release; 20 private right of action: up to $1,000 per negligent and $5,000 per intentional or reckless violation). Amended by SB 2979, signed Aug 2, 2024: collecting the same identifier from the same person by the same method counts as one violation; electronic signatures count as written release. Cothron v. White Castle (Ill. 2023) had held each scan a separate violation."
     source_urls:
-      - "https://www.ilga.gov/legislation/ilcs/ilcs3.asp?ActID=3004&ChapterID=57"
+      - "https://www.ilga.gov/Legislation/ILCS/Articles?ActID=3004&ChapterID=57"
       - "https://dwt.com/blogs/privacy--security-law-blog/2024/08/illinois-bipa-biometrics-law-amended-for-damages"
     verified_on: 2026-11-04
 
@@ -32,7 +32,7 @@ flags:
       - "Keep the 'who to call' list from your plan, including the Attorney General, handy."
     citation: "Personal Information Protection Act, 815 ILCS 530/10: notice to residents 'in the most expedient time possible and without unreasonable delay'; notice to the Attorney General when a single breach requires notifying more than 500 Illinois residents, no later than notice to consumers (530/10(e))."
     source_urls:
-      - "https://ilga.gov/legislation/ilcs/documents/081505300K10.htm"
+      - "https://www.ilga.gov/Documents/legislation/ilcs/documents/081505300K10.htm"
     verified_on: 2026-11-04
 
   - id: LEG-003
@@ -79,7 +79,7 @@ flags:
     citation: "HIPAA applies to covered entities and business associates (45 CFR 160.103); Illinois PIPA (815 ILCS 530/5) includes medical and health insurance information in 'personal information'."
     source_urls:
       - "https://www.hhs.gov/hipaa/for-professionals/covered-entities/index.html"
-      - "https://ilga.gov/legislation/ilcs/documents/081505300K10.htm"
+      - "https://www.ilga.gov/Documents/legislation/ilcs/documents/081505300K10.htm"
     verified_on: 2026-11-04
 
   - id: LEG-006

@@ -105,3 +105,32 @@ def test_planner_shows_ranges_and_a_30_day_plan():
     labels = " ".join(e.label for e in at.expander)
     assert "days of disruption" in labels and "$" not in labels
 
+
+
+def test_planner_offers_all_four_downloads():
+    at = _app()
+    _load_sample(at, "Taqueria Luna Azul (sample)")
+    at.sidebar.radio[0].set_value("Planner").run()
+    assert not at.exception, at.exception
+    labels = [b.proto.label for b in at.get("download_button")]
+    for want in ("30-day plan (PDF)", "Bad day card (PDF)", "My results file (JSON)", "Check-up reminders (calendar)"):
+        assert want in labels, labels
+
+
+def test_results_show_progress_against_last_check_up():
+    from engine.baseline import export_results, load_baseline
+    from engine.evaluate import evaluate
+    from engine.samples import load_sample, sample_businesses
+    from engine.score import score
+
+    biz = next(b for b in sample_businesses() if b.name == "taqueria_luna_azul")
+    a = load_sample(biz)
+    a.answers["iam_mfa_pos_admin"] = "no"
+    res = evaluate(a)
+    earlier = load_baseline(export_results(a.answers, res, score(res), a.as_of))
+    at = _app()
+    _load_sample(at, "Taqueria Luna Azul (sample)")
+    at.session_state["baseline"] = earlier
+    at.sidebar.radio[0].set_value("Results").run()
+    assert not at.exception, at.exception
+    assert any(h.value.startswith("Since your check-up on") for h in at.subheader)

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import csv
 import sys
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -15,6 +16,9 @@ import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 UA = {"User-Agent": "Mozilla/5.0 (NeighborhoodShield link check)"}
+# Sites that answer every automated request with an error but work in a browser.
+# Each was opened by hand on the date shown; re-check them by hand when that date gets old.
+BLOCKS_SCRIPTS = {"www.ftc.gov": "2026-12-08"}
 
 
 def collect() -> dict[str, str]:
@@ -49,6 +53,10 @@ def status(url: str) -> str:
 def main() -> int:
     bad = 0
     for url, where in collect().items():
+        host = urllib.parse.urlparse(url).hostname or ""
+        if host in BLOCKS_SCRIPTS:
+            print(f"SKIP {'':>7}  {url}  ({where}; blocks scripts, checked by hand {BLOCKS_SCRIPTS[host]})")
+            continue
         s = status(url)
         ok = s.startswith(("2", "3")) or s in ("401", "403", "405")  # some sites block bots but exist
         bad += not ok
